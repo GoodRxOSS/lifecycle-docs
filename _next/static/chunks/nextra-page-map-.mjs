@@ -220,12 +220,12 @@ export const pageMap = [{
       route: "/docs/features/ignore-file-patterns",
       frontMatter: {
         "title": "Ignore File Patterns",
-        "description": "Skip push redeploys for documentation, metadata, and other non-runtime changes.",
+        "description": "Skip push redeploys for Services that do not use the changed files.",
         "audience": ["application-developer", "platform-operator"],
-        "lastVerified": "2026-07-24",
-        "verificationBaseline": "2026-07-24-comprehensive-audit",
+        "lastVerified": "2026-12-11",
+        "verificationBaseline": "2026-12-11-push-include-files",
         "contentProfile": "asd-ste100",
-        "tags": ["ignoreFiles", "push", "redeploy", "configuration"]
+        "tags": ["ignoreFiles", "includeFiles", "push", "redeploy", "configuration"]
       }
     }, {
       name: "lifecycle-ui",
