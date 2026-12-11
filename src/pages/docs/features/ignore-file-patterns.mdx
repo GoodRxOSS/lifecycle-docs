@@ -1,14 +1,15 @@
 ---
 title: Ignore File Patterns
-description: Skip push redeploys for documentation, metadata, and other non-runtime changes.
+description: Skip push redeploys for Services that do not use the changed files.
 audience:
   - application-developer
   - platform-operator
-lastVerified: "2026-07-24"
-verificationBaseline: "2026-07-24-comprehensive-audit"
+lastVerified: "2026-12-11"
+verificationBaseline: "2026-12-11-push-include-files"
 contentProfile: asd-ste100
 tags:
   - ignoreFiles
+  - includeFiles
   - push
   - redeploy
   - configuration
@@ -18,34 +19,48 @@ import { Callout } from "nextra/components";
 
 ## Purpose
 
-When some file changes do not change a running Service, use `ignoreFiles` to
-prevent a redeploy. Examples are documentation, generated
-metadata, examples, and workflow files.
+When some file changes do not change a running Service, use these fields to
+prevent a redeploy:
+
+- `ignoreFiles` lists the files that a Service does not use. Examples are
+  documentation, generated metadata, examples, and workflow files.
+- `includeFiles` lists the only files that a Service uses. This field helps
+  when one repository contains many Services.
 
 <Callout type="info">
-  Lifecycle skips a push redeploy only when all active related Services ignore
-  all changed files. If Lifecycle cannot prove the push is safe to skip, it
-  redeploys.
+  Lifecycle skips a push redeploy when all active affected Services ignore all
+  changed files. With per-Service skip, Lifecycle can also skip only some
+  Services. If Lifecycle cannot prove that a skip is safe, it redeploys.
 </Callout>
 
 ## Confirm availability
 
 An administrator must enable ignore-file enforcement for the deployment.
 When enforcement is off, Lifecycle redeploys even when all patterns match.
+To skip only some Services, an administrator must also enable per-Service
+skip.
 
 <Callout type="warning">
-  This deployment switch has no supported UI, typed API, or Helm value. An
+  These deployment switches have no supported UI, typed API, or Helm value. An
   administrator must use a supported operator procedure for the installed
   release. See [Runtime configuration surfaces](/docs/operations/configuration).
   If no such procedure exists for the installed release, do not rely on
-  `ignoreFiles`. A correct repository configuration alone does not enable
-  enforcement.
+  `ignoreFiles` or `includeFiles`. A correct repository configuration alone does
+  not enable enforcement.
 </Callout>
 
 ## Config
 
 Define shared patterns under `environment.ignoreFiles`. Add service-specific
-patterns under `services[].ignoreFiles`.
+patterns under `services[].ignoreFiles` and `services[].includeFiles`.
+`includeFiles` is available only on a Service.
+
+Lifecycle ignores a changed file for a Service when one of these conditions
+is true:
+
+- The file matches an Environment or Service `ignoreFiles` pattern.
+- The Service has `includeFiles`, and the file matches no `includeFiles`
+  pattern.
 
 ```yaml filename="lifecycle.yaml"
 environment:
@@ -70,6 +85,9 @@ services:
           dockerfilePath: "api/Dockerfile"
 
   - name: "frontend"
+    includeFiles:
+      - "frontend/**"
+      - "packages/ui/**"
     github:
       repository: "acme/web-app"
       branchName: "main"
@@ -83,18 +101,17 @@ This config means:
 
 - `docs/**` and `**/*.md` apply to `api` and `frontend`.
 - `openapi/**` applies only to `api`.
-- A push that changes only `docs/readme.md` can skip the two Services.
-- A push that changes only `openapi/schema.yaml` can skip only when all active
-  affected Services ignore that path.
-
-<Callout type="info">
-  Each Service inherits the Environment patterns. Service patterns apply only to
-  that Service.
-</Callout>
+- `frontend` ignores all files outside `frontend/**` and `packages/ui/**`.
+- `frontend` also ignores `frontend/README.md`, because `**/*.md` matches it.
+- A push that changes only `docs/readme.md` or `openapi/schema.yaml` can skip
+  the two Services.
+- A push that changes only `api/main.go` does not affect `frontend`. With
+  per-Service skip, Lifecycle redeploys only `api`.
 
 ## Rules
 
-Lifecycle matches patterns against GitHub file paths.
+Lifecycle matches `ignoreFiles` and `includeFiles` patterns against GitHub
+file paths.
 
 | Rule             | Example                                      |
 | ---------------- | -------------------------------------------- |
@@ -104,13 +121,9 @@ Lifecycle matches patterns against GitHub file paths.
 | Dotfiles match   | `.github/**` matches `.github/workflows.yml` |
 | Broad globs work | `**/*` matches all files                     |
 
-<Callout type="warning">
-  Paths are repo-relative and case-sensitive. `docs/**` and `Docs/**` are
-  different paths. Patterns must not start with `/`.
-</Callout>
-
-Each Environment or Service list accepts at most 50 patterns. Each pattern can
-be at most 200 characters, cannot be empty, cannot start with `/`, and cannot
+Each Environment or Service `ignoreFiles` list accepts at most 50 patterns. A
+Service `includeFiles` list accepts at most 1,000 patterns. Each pattern can be
+at most 200 characters, cannot be empty, cannot start with `/`, and cannot
 contain a `..` path segment. Lifecycle redeploys if the policy data is not
 correct.
 
@@ -126,8 +139,10 @@ environment:
 ```
 
 <Callout type="warning">
-  Lifecycle accepts broad patterns such as `**/*`. Use them only when the
-  Service must ignore all push file changes from that repository.
+  Lifecycle accepts broad `ignoreFiles` patterns such as `**/*`. Use them only
+  when the Service must ignore all push file changes from that repository. If
+  `includeFiles` does not list a path that the Service build uses, Lifecycle can
+  skip a runtime change. Include shared packages and the Dockerfile.
 </Callout>
 
 ## Active Services
@@ -144,6 +159,23 @@ ignore patterns.
 If one active affected Service does not ignore a changed file, Lifecycle
 redeploys.
 
+## Skip only some Services
+
+When ignore-file enforcement and per-Service skip are on, Lifecycle can skip
+some Services in a push. This occurs when some, but not all, active affected
+Services ignore all changed files. Lifecycle redeploys only the other affected
+Services. When per-Service skip is off, Lifecycle redeploys all affected
+Services.
+
+Lifecycle skips a Service only when its deploy is complete with the `ready`,
+`deployed`, or `built` status. When its deploy is pending, failed, or not
+started, Lifecycle redeploys it.
+
+<Callout type="info">
+  A skipped Service shows the new commit in the UI and the pull request comment.
+  The Service continues to run the image from its last deploy.
+</Callout>
+
 ## Changes that always cause a redeploy
 
 <Callout type="warning">
@@ -153,22 +185,22 @@ redeploys.
   also redeploy without this check.
 </Callout>
 
-Lifecycle also redeploys when:
-
-- a changed file does not match all related active Service ignore patterns
-- Lifecycle cannot safely read the changed file list
+Lifecycle also redeploys when it cannot safely read the changed file list.
 
 ## Debug
 
 If a push redeployed when you expected it to skip, check:
 
-1. If enforcement status is unknown, ask the deployment owner.
+1. If the status of a deployment switch is unknown, ask the deployment owner.
 2. Did the push change a supported Lifecycle configuration filename?
-3. Did all changed files match the patterns and letter case?
-4. Did all related active Services have a matching pattern?
+3. Did each changed file match an `ignoreFiles` pattern, or match no
+   `includeFiles` pattern? Check the letter case.
+4. Did all active affected Services ignore all changed files?
 5. Is an optional Service active in the Environment?
 6. Is the current deploy in an error state?
 7. Is the Environment static or an auto-tracked API Environment?
+8. If all affected Services redeployed, is per-Service skip on?
+9. Was the deploy of the Service pending, failed, or not started?
 
-If you are not sure that a pattern is safe, keep it narrow. One more
-redeploy is safer than a skipped runtime change.
+If you are not sure that a pattern is safe, keep `ignoreFiles` narrow and
+`includeFiles` broad. One more redeploy is safer than a skipped runtime change.
