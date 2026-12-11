@@ -127,6 +127,12 @@
         "lifecycle-cli": "6987416fc36ed33eff97658194a1a5a0ac59cbce"
       }
     },
+    "2026-12-11-push-include-files": {
+      "verifiedOn": "2026-12-11",
+      "sources": {
+        "lifecycle": "64583bb97927260ef0dce47ac8c938998e680355"
+      }
+    },
     "2026-10-09-sites-restore-released": {
       "verifiedOn": "2026-10-09",
       "sources": {

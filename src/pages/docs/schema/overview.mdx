@@ -98,6 +98,7 @@ These fields sit directly on each `services[]` entry with its Service type:
 | `appShort`            | string   | No       | Short application identifier                          |
 | `defaultUUID`         | string   | No       | Static Environment fallback for an unselected service |
 | `ignoreFiles`         | string[] | No       | Service-specific push-redeploy ignore patterns        |
+| `includeFiles`        | string[] | No       | Only files that can cause a push redeploy             |
 | `requires`            | object[] | No       | Services to include with this service                 |
 | `deploymentDependsOn` | string[] | No       | Selected services that must deploy first              |
 

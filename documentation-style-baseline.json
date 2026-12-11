@@ -1,6 +1,6 @@
 {
   "schemaVersion": 3,
-  "updatedOn": "2026-11-25",
+  "updatedOn": "2026-12-11",
   "references": {
     "canonical": "ASD-STE100 Issue 9",
     "canonicalRules": [
@@ -159,8 +159,8 @@
     "/docs/features/ignore-file-patterns": {
       "file": "src/pages/docs/features/ignore-file-patterns.mdx",
       "profile": "asd-ste100",
-      "reviewedOn": "2026-07-25",
-      "sha256": "61394d94394663b1ae2e2be2dd52c0ef9be3a03905255a917bb35d96cf4bc9e5"
+      "reviewedOn": "2026-12-11",
+      "sha256": "876f8669d1bcdbe9881602951411b1a70b2dae37be9fd736acb5a34340fa6ae5"
     },
     "/docs/features/lifecycle-ui": {
       "file": "src/pages/docs/features/lifecycle-ui.mdx",
@@ -363,8 +363,8 @@
     "/docs/schema/overview": {
       "file": "src/pages/docs/schema/overview.mdx",
       "profile": "asd-ste100",
-      "reviewedOn": "2026-07-25",
-      "sha256": "7e139fbe62aadacded3c7bed3374fe3d86c34c86770a53a824271c35d9dc5e3f"
+      "reviewedOn": "2026-12-11",
+      "sha256": "68f8ea68842fa0821d5bf926578440dc8dd6364b3f97893fbae6b31ca883aed2"
     },
     "/docs/schema/webhooks": {
       "file": "src/pages/docs/schema/webhooks.mdx",
